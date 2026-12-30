@@ -90,6 +90,25 @@ test("a service worker that doesn't start is retried, then explained", async ({ 
 	expect(await page.evaluate(() => self.tries)).toBe(2);
 });
 
+test("a broken service worker is removed, and settings survive", async ({ page }) => {
+	await page.addInitScript(() => {
+		const { register } = ServiceWorkerContainer.prototype;
+		const { unregister } = ServiceWorkerRegistration.prototype;
+		ServiceWorkerContainer.prototype.register = async function (...args) {
+			const registration = await register.apply(this, args);
+			if (sessionStorage.getItem("removed")) return registration;
+			localStorage.setItem("a-setting", "kept");
+			throw new Error("Timed out");
+		};
+		ServiceWorkerRegistration.prototype.unregister = function () {
+			sessionStorage.setItem("removed", "1");
+			return unregister.call(this);
+		};
+	});
+	await open(page, "xls");
+	expect(await page.evaluate(() => [sessionStorage.getItem("removed"), localStorage.getItem("a-setting")])).toEqual(["1", "kept"]);
+});
+
 const launches = [
 	["doc", "old.doc", wordDoc("Launched from an old Word file\r")],
 	["xls", "launched.csv", Buffer.from("Launched,2\n3,4\n")],

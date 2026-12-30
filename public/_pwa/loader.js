@@ -29,7 +29,16 @@
 		new Promise((_, reject) => setTimeout(() => reject(new Error(`Nothing happened for ${seconds} seconds`)), seconds * 1000)),
 	]);
 
-	/// Chrome sometimes times out starting a worker and succeeds the next time.
+	/// Remove what an earlier failed start left behind. Settings, fonts and installed versions stay.
+	async function cleanUp() {
+		for (const registration of await navigator.serviceWorker.getRegistrations()) await registration.unregister();
+		for (const name of await caches.keys()) {
+			if (name.startsWith("shell-")) await caches.delete(name);
+		}
+	}
+
+	/// Chrome can time out starting a worker, and then keep a broken one that never starts either.
+	/// So the second attempt begins from nothing.
 	async function startWorker() {
 		for (let attempt = 1; ; attempt++) {
 			try {
@@ -39,9 +48,10 @@
 				console.error(error);
 				if (attempt === 2) {
 					throw new Error("The browser couldn't start the part that stores the app on this device. " +
-						`Closing all browser windows or restarting the device often helps. (${error.message})`, { cause: error });
+						`Restarting the device or deleting this site's data in the browser often helps. (${error.message})`, { cause: error });
 				}
 				say("Still getting ready…");
+				await within(cleanUp(), 10).catch((problem) => console.error(problem));
 			}
 		}
 	}
