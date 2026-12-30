@@ -43,7 +43,7 @@ for (const key of Object.keys(APPS)) {
 }
 
 test("an update installs in the background and opens at the next launch", async ({ page }) => {
-	await open(page, "excel");
+	await open(page, "xls");
 	const { current } = await state(page);
 	// Pretend that the installed version is an older one.
 	await page.evaluate(async (version) => {
@@ -68,7 +68,7 @@ test("an update installs in the background and opens at the next launch", async 
 });
 
 test("an update that can't start gives way to the version before", async ({ page }) => {
-	await open(page, "excel");
+	await open(page, "xls");
 	const { current } = await state(page);
 	await page.evaluate(async () => {
 		const broken = await caches.open("app-99.0.0");
@@ -84,15 +84,15 @@ test("an update that can't start gives way to the version before", async ({ page
 test("a damaged download is refused", async ({ page, context }) => {
 	test.skip(!!process.env.SITE, "needs only one place to run");
 	await context.route("**/upstream/*.zip", (route) => route.fulfill({ body: "not the release" }));
-	await page.goto(SITE.replace("{app}", "excel"));
+	await page.goto(SITE.replace("{app}", "xls"));
 	await expect(page.getByRole("status")).toContainText("checksum");
 	await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 	expect((await state(page)).current).toBeNull();
 });
 
 const launches = [
-	["word", "old.doc", wordDoc("Launched from an old Word file\r")],
-	["excel", "launched.csv", Buffer.from("Launched,2\n3,4\n")],
+	["doc", "old.doc", wordDoc("Launched from an old Word file\r")],
+	["xls", "launched.csv", Buffer.from("Launched,2\n3,4\n")],
 	["pdf", "launched.pdf", Buffer.from("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")],
 ];
 for (const [key, name, content] of launches) {

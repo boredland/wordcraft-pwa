@@ -1,11 +1,11 @@
-// One entry per app, keyed by the first label of the hostname (word.example.org, word.localhost).
+// One entry per app, keyed by the first label of the hostname (doc.example.org, doc.localhost).
 //
 // `id` is the upstream name: the GitHub repo storytold/<id>, its release file
 // <id>-web-<version>.zip.
 // `pin` holds everybody on one version ("0.22.0"), down as well as up; null follows the latest
 // stable release.
 export const APPS = {
-	word: {
+	doc: {
 		id: "wordcraft",
 		name: "WordCraft",
 		description: "Open-source word processor",
@@ -22,7 +22,7 @@ export const APPS = {
 			"text/markdown": [".md", ".markdown"],
 		},
 	},
-	excel: {
+	xls: {
 		id: "gridcraft",
 		name: "GridCraft",
 		description: "Open-source spreadsheet",
@@ -40,7 +40,7 @@ export const APPS = {
 			"text/tab-separated-values": [".tsv"],
 		},
 	},
-	powerpoint: {
+	ppt: {
 		id: "deckcraft",
 		name: "DeckCraft",
 		description: "Open-source presentations",

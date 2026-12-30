@@ -80,9 +80,9 @@ test("the proxy only fetches this app's release zip", async (t) => {
 	t.mock.method(globalThis, "fetch", async (url) => { asked.push(url); return new Response("zip"); });
 	const env = { ASSETS: { fetch: async () => new Response("asset", { status: 404 }) } };
 	const get = (url) => worker.fetch(new Request(url), env);
-	assert.equal((await get("https://excel.example.org/upstream/1.2.3.zip")).status, 200);
+	assert.equal((await get("https://xls.example.org/upstream/1.2.3.zip")).status, 200);
 	for (const path of ["1.2.3-nightly.zip", "..%2f1.2.3.zip", "1.2.3.zip/x", "https://example.org/1.2.3.zip"]) {
-		assert.equal((await get(`https://excel.example.org/upstream/${path}`)).status, 404);
+		assert.equal((await get(`https://xls.example.org/upstream/${path}`)).status, 404);
 	}
 	assert.equal((await get("https://constructor.example.org/")).status, 404);
 	assert.deepEqual(asked, ["https://github.com/storytold/gridcraft/releases/download/v1.2.3/gridcraft-web-1.2.3.zip"]);

@@ -12,7 +12,7 @@ export default defineConfig({
 	use: {
 		browserName: "chromium",
 		channel: "chromium",
-		launchOptions: { args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"] },
+		launchOptions: { args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", ...(process.env.CHROMIUM_ARGS?.split("|") ?? [])] },
 		screenshot: "only-on-failure",
 	},
 	webServer: live ? undefined : { command: "npm run dev", port: 8947, reuseExistingServer: false },

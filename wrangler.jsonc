@@ -8,9 +8,9 @@
 	"preview_urls": false,
 	"observability": { "enabled": true },
 	"routes": [
-		{ "pattern": "word.jonas-strassel.de", "custom_domain": true },
-		{ "pattern": "excel.jonas-strassel.de", "custom_domain": true },
-		{ "pattern": "powerpoint.jonas-strassel.de", "custom_domain": true },
+		{ "pattern": "doc.jonas-strassel.de", "custom_domain": true },
+		{ "pattern": "xls.jonas-strassel.de", "custom_domain": true },
+		{ "pattern": "ppt.jonas-strassel.de", "custom_domain": true },
 		{ "pattern": "pdf.jonas-strassel.de", "custom_domain": true }
 	],
 	"assets": {
