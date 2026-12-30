@@ -1,5 +1,5 @@
-// Shared by the loader, the running app's page and the service worker (importScripts), hence a
-// classic script. Installs upstream releases into Cache Storage and tracks which one is in use.
+// Shared by the loader, the running app's page and the service worker (in one file with
+// sw.js), hence a classic script. Installs upstream releases into Cache Storage and tracks which one is in use.
 "use strict";
 
 (() => {
@@ -68,28 +68,16 @@
 
 	// --- Releases -----------------------------------------------------------------------------
 
-	/// The release to run: the pinned one, or the latest stable one.
-	async function findRelease(app) {
-		const which = app.pin ? `tags/v${app.pin}` : "latest";
-		const response = await fetch(`https://api.github.com/repos/storytold/${app.id}/releases/${which}`, {
-			headers: { accept: "application/vnd.github+json" },
-			cache: "no-cache",
-		});
-		if (!response.ok) throw new Error(`GitHub answered ${response.status} when asked for the latest version`);
-		return parseRelease(app, await response.json());
-	}
-
-	function parseRelease(app, release) {
-		const version = /^v(\d+\.\d+\.\d+)$/.exec(release.tag_name)?.[1];
-		const asset = version && release.assets.find((a) => a.name === `${app.id}-web-${version}.zip`);
-		const sha256 = /^sha256:([0-9a-f]{64})$/.exec(asset?.digest ?? "")?.[1];
-		if (!sha256) throw new Error(`Release ${release.tag_name} has no web version`);
-		return { version, sha256, size: asset.size };
+	/// The release to run, { version, sha256 }, as the server knows it.
+	async function findRelease() {
+		const response = await fetch("/upstream/release.json", { cache: "no-cache" });
+		if (!response.ok) throw new Error(`Can't get the latest version (${response.status})`);
+		return response.json();
 	}
 
 	/// Download, check and unpack a release, then make it the one the next launch opens. The state
 	/// changes last, so an interrupted install leaves the version in use alone.
-	function install(app, release, onProgress = () => {}) {
+	function install(release, onProgress = () => {}) {
 		return navigator.locks.request("craft-install", async () => {
 			const before = await readState();
 			if (before.current === release.version) return;
@@ -118,6 +106,7 @@
 	async function download(release, onProgress) {
 		const response = await fetch(`/upstream/${release.version}.zip`);
 		if (!response.ok) throw new Error(`The download failed (${response.status})`);
+		const total = Number(response.headers.get("content-length"));
 		const chunks = [];
 		let loaded = 0;
 		const reader = response.body.getReader();
@@ -126,7 +115,7 @@
 			if (done) break;
 			chunks.push(value);
 			loaded += value.length;
-			onProgress({ phase: "download", loaded, total: release.size });
+			onProgress({ phase: "download", loaded, total });
 		}
 		const zip = new Blob(chunks);
 		const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", await zip.arrayBuffer()));
@@ -207,6 +196,6 @@
 
 	self.CraftPwa = {
 		cacheName, readState, updateState, activated, confirmed, rolledBack, launched,
-		findRelease, parseRelease, install, patchIndex, unzip,
+		findRelease, install, patchIndex, unzip,
 	};
 })();

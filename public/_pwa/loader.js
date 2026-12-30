@@ -13,6 +13,7 @@
 
 	function show({ phase, loaded, total }) {
 		if (phase === "download") {
+			if (!total) return say(`Downloading: ${megabytes(loaded)} MB`);
 			progress.max = total;
 			progress.value = loaded;
 			// In steps, so that screen readers aren't flooded.
@@ -20,6 +21,28 @@
 		} else {
 			progress.removeAttribute("value");
 			say("Unpacking…");
+		}
+	}
+
+	const within = (promise, seconds) => Promise.race([
+		promise,
+		new Promise((_, reject) => setTimeout(() => reject(new Error(`Nothing happened for ${seconds} seconds`)), seconds * 1000)),
+	]);
+
+	/// Chrome sometimes times out starting a worker and succeeds the next time.
+	async function startWorker() {
+		for (let attempt = 1; ; attempt++) {
+			try {
+				await within(navigator.serviceWorker.register("/sw.js"), 45);
+				return await within(navigator.serviceWorker.ready, 45);
+			} catch (error) {
+				console.error(error);
+				if (attempt === 2) {
+					throw new Error("The browser couldn't start the part that stores the app on this device. " +
+						`Closing all browser windows or restarting the device often helps. (${error.message})`, { cause: error });
+				}
+				say("Still getting ready…");
+			}
 		}
 	}
 
@@ -32,11 +55,10 @@
 			if (!navigator.serviceWorker || !self.caches || !navigator.locks) {
 				throw new Error("This browser window can't store the app. Private windows often can't; try a normal one");
 			}
-			await navigator.serviceWorker.register("/sw.js");
-			await navigator.serviceWorker.ready;
+			await startWorker();
 			if (!(await CraftPwa.readState()).current) {
 				await navigator.storage?.persist?.();
-				await CraftPwa.install(CRAFT_APP, await CraftPwa.findRelease(CRAFT_APP), show);
+				await CraftPwa.install(await CraftPwa.findRelease(), show);
 			}
 			// Installed, yet this page came up: a forced reload goes past the service worker once.
 			if (sessionStorage.getItem("craft-reloaded")) {
@@ -49,7 +71,7 @@
 			console.error(error);
 			progress.hidden = true;
 			retry.hidden = false;
-			say(navigator.onLine ? `${error.message}.` : "You're offline. The first start needs a connection.");
+			say(navigator.onLine ? error.message.replace(/[^.)]$/, "$&.") : "You're offline. The first start needs a connection.");
 		}
 	}
 

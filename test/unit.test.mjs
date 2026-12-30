@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { crc32, deflateRawSync } from "node:zlib";
+import { APPS } from "../src/apps.js";
 import worker from "../src/index.js";
 
 globalThis.self = globalThis;
 await import("../public/_pwa/core.js");
-const { activated, confirmed, launched, parseRelease, patchIndex, rolledBack, unzip } = globalThis.CraftPwa;
+const { activated, confirmed, launched, patchIndex, rolledBack, unzip } = globalThis.CraftPwa;
 const fresh = { current: null, confirmed: false, attempts: 0, previous: null, skip: null };
 
 function zip(entries) {
@@ -67,12 +68,20 @@ test("our manifest link comes before any upstream one", () => {
 	assert.throws(() => patchIndex("<p>nothing</p>", "1.0.0"));
 });
 
-test("a release without a checksummed web zip is refused", () => {
-	const app = { id: "wordcraft" };
-	const asset = { name: "wordcraft-web-1.0.0.zip", digest: `sha256:${"a".repeat(64)}`, size: 1 };
-	assert.equal(parseRelease(app, { tag_name: "v1.0.0", assets: [asset] }).version, "1.0.0");
-	assert.throws(() => parseRelease(app, { tag_name: "v1.0.0", assets: [] }));
-	assert.throws(() => parseRelease(app, { tag_name: "v1.0.0", assets: [{ ...asset, digest: null }] }));
+test("the current release comes from the release pages, or from the pin", async (t) => {
+	const sum = "a".repeat(64);
+	let sums = `${"b".repeat(64)}  gridcraft-web-1.2.3.zip.asc\n${sum}  gridcraft-web-1.2.3.zip\n`;
+	t.mock.method(globalThis, "fetch", async (url) => url.endsWith("/latest")
+		? new Response(null, { status: 302, headers: { location: "https://github.com/storytold/gridcraft/releases/tag/v1.2.3" } })
+		: new Response(sums));
+	const get = () => worker.fetch(new Request("https://xls.example.org/upstream/release.json"), {});
+	assert.deepEqual(await (await get()).json(), { version: "1.2.3", sha256: sum });
+	sums = "";
+	assert.equal((await get()).status, 502);
+	t.after(() => { APPS.xls.pin = null; });
+	APPS.xls.pin = "1.0.0";
+	sums = `${sum}  gridcraft-web-1.0.0.zip\n`;
+	assert.equal((await (await get()).json()).version, "1.0.0");
 });
 
 test("the proxy only fetches this app's release zip", async (t) => {

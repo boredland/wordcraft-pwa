@@ -1,20 +1,9 @@
 // The real upstream releases in a real browser.
-import { expect, test as base } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { APPS } from "../src/apps.js";
 import { wordDoc } from "./doc.mjs";
 
 const SITE = process.env.SITE || "http://{app}.localhost:8947";
-
-const test = base.extend({
-	context: async ({ context }, use) => {
-		// CI runners share GitHub's anonymous rate limit.
-		const token = process.env.GITHUB_TOKEN;
-		if (token) await context.route("https://api.github.com/**", async (route) => {
-			await route.fulfill({ response: await route.fetch({ headers: { ...route.request().headers(), authorization: `Bearer ${token}` } }) });
-		});
-		await use(context);
-	},
-});
 
 const state = (page) => page.evaluate(() => CraftPwa.readState());
 
@@ -88,6 +77,17 @@ test("a damaged download is refused", async ({ page, context }) => {
 	await expect(page.getByRole("status")).toContainText("checksum");
 	await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 	expect((await state(page)).current).toBeNull();
+});
+
+test("a service worker that doesn't start is retried, then explained", async ({ page }) => {
+	await page.addInitScript(() => {
+		self.tries = 0;
+		ServiceWorkerContainer.prototype.register = async () => { self.tries++; throw new Error("Timed out"); };
+	});
+	await page.goto(SITE.replace("{app}", "xls"));
+	await expect(page.getByRole("status")).toContainText("couldn't start");
+	await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+	expect(await page.evaluate(() => self.tries)).toBe(2);
 });
 
 const launches = [

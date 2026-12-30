@@ -1,7 +1,5 @@
-// Serves the installed app from Cache Storage; without one, the loader. {{build}}
-"use strict";
-
-importScripts("/_pwa/config.js", "/_pwa/core.js");
+// Serves the installed app from Cache Storage; without one, the loader. The server puts core.js
+// in front of this file.
 
 const SHELL = "shell-{{build}}";
 const SHELL_FILES = [

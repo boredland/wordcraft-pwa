@@ -26,7 +26,7 @@ The apps are made by the [Craft projects](https://github.com/storytold). This re
 - Old `.doc`, `.xls` and `.ppt` files open, but are saved as `.docx`, `.xlsx` and `.pptx`.
 - Private windows often can't store the app, so it won't start there.
 - Safari may clear the data of sites that you haven't used for a while and that aren't on your Home Screen. That includes the app's settings.
-- Your files aren't uploaded. The page does ask GitHub for the latest version, so GitHub sees your IP address.
+- Your files aren't uploaded.
 
 ## How it works
 
@@ -39,7 +39,8 @@ sequenceDiagram
     participant G as GitHub
     B->>W: first visit
     W-->>B: small loader page
-    B->>G: latest release?
+    B->>W: latest release?
+    W->>G: latest release?
     G-->>B: version and SHA-256
     B->>W: release zip
     W->>G: release zip
@@ -48,8 +49,8 @@ sequenceDiagram
     Note over B: from now on it starts<br/>from the device, also offline
 ```
 
-- **The Worker** (`src/`) picks the app by the first part of the hostname. It passes the zip through because GitHub's downloads don't allow requests from other sites, and it does so only for these apps' web releases.
-- **The installer** (`public/_pwa/core.js`) checks the zip against GitHub's SHA-256, unpacks it into Cache Storage and adds a few tags to the app's `index.html`. The new version counts only once everything is stored, so an interrupted update changes nothing.
+- **The Worker** (`src/`) picks the app by the first part of the hostname. It looks up the latest version and passes the zip through because GitHub's downloads don't allow requests from other sites, and it does so only for these apps' web releases.
+- **The installer** (`public/_pwa/core.js`) checks the zip against the SHA-256 the release publishes, unpacks it into Cache Storage and adds a few tags to the app's `index.html`. The new version counts only once everything is stored, so an interrupted update changes nothing.
 - **The service worker** (`public/_pwa/sw.js`) serves the installed version.
 - **The companion script** (`public/_pwa/app.js`) runs beside the app. It hands over files opened from the file manager, looks for updates at most every six hours, and goes back to the previous version if a new one fails. Updates wait while data saver is on or the browser reports a cellular connection.
 

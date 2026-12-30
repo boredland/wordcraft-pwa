@@ -56,11 +56,11 @@
 			const { saveData, type } = navigator.connection ?? {};
 			if (!navigator.onLine || saveData || type === "cellular") return;
 			if (Date.now() - Number(localStorage.getItem(CHECKED) ?? 0) < CHECK_EVERY) return;
-			const release = await CraftPwa.findRelease(CRAFT_APP);
+			const release = await CraftPwa.findRelease();
 			localStorage.setItem(CHECKED, String(Date.now()));
 			const { current, skip } = await CraftPwa.readState();
 			if (release.version === current || release.version === skip) return;
-			await CraftPwa.install(CRAFT_APP, release);
+			await CraftPwa.install(release);
 			notify(`${CRAFT_APP.name} ${release.version} is ready. It will be used the next time you open the app.`);
 		} catch (error) {
 			console.warn("craft-pwa: update check:", error);
