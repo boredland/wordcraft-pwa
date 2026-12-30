@@ -103,7 +103,7 @@ async function template(env, url, paths, app, type, headers) {
 
 function body(content, type, headers) {
 	return new Response(content, {
-		headers: { "content-type": `${type}; charset=utf-8`, "cache-control": "no-cache", "x-content-type-options": "nosniff", ...headers },
+		headers: { "content-type": `${type}; charset=utf-8`, "cache-control": "no-cache, no-transform", "x-content-type-options": "nosniff", ...headers },
 	});
 }
 
