@@ -1,0 +1,17 @@
+{
+	"name": "wordcraft-pwa",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "wrangler dev --env dev --port 8947 --inspector-port 9947",
+		"deploy": "wrangler deploy --env=\"\"",
+		"icons": "node scripts/icons.mjs",
+		"test": "node --test test/unit.test.mjs",
+		"test:e2e": "playwright test"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.66.1",
+		"sharp": "^0.35.5",
+		"wrangler": "^4.177.0"
+	}
+}

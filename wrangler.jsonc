@@ -1,0 +1,27 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "craft-pwa",
+	"account_id": "cd1e88db5a44de0f45317275cbcef879",
+	"main": "src/index.js",
+	"compatibility_date": "2026-10-13",
+	"workers_dev": false,
+	"preview_urls": false,
+	"observability": { "enabled": true },
+	"routes": [
+		{ "pattern": "word.jonas-strassel.de", "custom_domain": true },
+		{ "pattern": "excel.jonas-strassel.de", "custom_domain": true },
+		{ "pattern": "powerpoint.jonas-strassel.de", "custom_domain": true },
+		{ "pattern": "pdf.jonas-strassel.de", "custom_domain": true }
+	],
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"html_handling": "none",
+		// The same path serves different files per hostname.
+		"run_worker_first": true
+	},
+	// Changes with every deploy, which is what makes browsers pick up a new service worker.
+	"version_metadata": { "binding": "VERSION" },
+	// With routes, `wrangler dev` answers every hostname as if it were the first one.
+	"env": { "dev": { "routes": [], "version_metadata": { "binding": "VERSION" } } }
+}
